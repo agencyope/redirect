@@ -1,13 +1,12 @@
-
-<html lang="ar"><head>
+<html lang="ar">
+<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Document</title>
 </head>
 <body>
-
     <p id="status">Required parameters are missing.</p>
-
+    
     <script>
         // Function to get URL parameters
         function getUrlParams() {
@@ -15,35 +14,44 @@
             return {
                 everything: params.get("everything"),
                 code: params.get("code"),
-                adapter: params.get("adapter"),
-            
-
+                adapter: params.get("adapter")
             };
-        }
-
-        // Function to create the deep link
-        function createLink( everything, code, adapter ) {
-            const baseUrl = "selfierdv://";
-            const query = `?everything=${everything}&code=${code}&adapter=${adapter}`;
-            return baseUrl + query;
         }
 
         // Run when the document is ready
         document.addEventListener("DOMContentLoaded", () => {
-            const { everything, code ,adapter} = getUrlParams();
+            const { everything, code, adapter } = getUrlParams();
+            const statusEl = document.getElementById("status");
 
-            if (everything && code && adapter ) {
-                const appLink = createLink(everything, code, adapter  );
+            if (everything && code && adapter) {
+                // Safely reconstruct the query string
+                const query = `?everything=${encodeURIComponent(everything)}&code=${encodeURIComponent(code)}&adapter=${encodeURIComponent(adapter)}`;
+                
+                // Detect User Agent
+                const userAgent = navigator.userAgent || navigator.vendor || window.opera;
+                const isIOS = /iPad|iPhone|iPod/.test(userAgent) && !window.MSStream;
 
-                // Open the app link
-                window.location.href = appLink;
-                document.getElementById("status").innerText = "Opening the app...";
+                if (isIOS) {
+                    // --- iOS ROUTING ---
+                    if (adapter === "pls") {
+                        statusEl.innerText = "Redirecting iOS (Portugal)...";
+                        window.location.href = "https://morocco.blsportugal.com:3443/" + query;
+                    } else if (adapter === "bls") {
+                        statusEl.innerText = "Redirecting iOS (Spain)...";
+                        window.location.href = "https://www.blsspainmorocco.net:3443/" + query;
+                    } else {
+                        statusEl.innerText = "Unknown adapter for iOS.";
+                    }
+                } else {
+                    // --- ANDROID / DEFAULT ROUTING ---
+                    statusEl.innerText = "Opening the app...";
+                    window.location.href = "selfierdv://" + query;
+                }
             } else {
                 // Display a message if parameters are missing
-                document.getElementById("status").innerText = "Required parameters are missing.";
+                statusEl.innerText = "Required parameters are missing.";
             }
         });
     </script>
-
-
-</body></html>
+</body>
+</html>
